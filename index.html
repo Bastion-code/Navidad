@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¡Feliz Navidad, Mamá!</title>
+<meta name="claude:search" content="Una tarjeta navideña interactiva. Al tocar la pantalla el pino se ilumina hasta la estrella, suena Noche de Paz y aparece un saludo. Cielo nocturno, luces de colores y nieve.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--fondo:#0a1030;--texto:#fff;--oro:#ffe182;--rojo:#ff8585;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--fondo);color:var(--texto);font-family:Georgia,serif;text-align:center}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+h1{margin:0;color:var(--oro);font-size:clamp(22px,7vw,36px)}
+canvas{flex:1;min-height:0;max-width:100%;aspect-ratio:36/46;object-fit:contain}
+p{margin:0;font-size:clamp(15px,4.6vw,22px);padding:0 10px;transition:opacity 1.2s;opacity:0}
+p.ver{opacity:1}
+button{font:bold 18px Georgia,serif;margin:8px;padding:12px 26px;border:0;border-radius:30px;background:var(--oro);color:var(--fondo)}
+</style>
+</head>
+<body>
+<main>
+<h1>¡Feliz 25 de Diciembre, Mamá!</h1>
+<canvas id="c" width="720" height="920" aria-label="Pino de Navidad con pesebre"></canvas>
+<p>Celebramos el nacimiento de Jesús</p>
+<p style="color:var(--rojo)">Te amamos mucho, tu familia</p>
+<p style="color:var(--oro)">Horacio, Seba, Agustín y Leía</p>
+<button id="b">🎄 Tocá para encender</button>
+</main>
+<script>
+const g=document.getElementById('c').getContext('2d'),b=document.getElementById('b'),ps=document.querySelectorAll('p');
+const col=['#ff4646','#ffd23c','#50b4ff','#ff82dc','#fff','#78ff8c'],luces=[];
+[[685,250,9],[620,185,7],[555,205,8],[490,135,6],[415,145,6],[355,100,5],[270,95,4],[210,60,3],[145,35,2]].forEach(([y,w,n])=>{
+for(let k=0;k<n;k++)luces.push([360-w+2*w*k/(n-1),y+14*Math.sin(k/(n-1)*Math.PI),col[(luces.length*5+k)%6]])});
+const nieve=Array.from({length:90},()=>[Math.random()*720,Math.random()*920,1+Math.random()*3]);
+let inicio=null,audio;
+function circ(x,y,r,c,brillo){g.fillStyle=c;g.shadowColor=c;g.shadowBlur=brillo||0;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.shadowBlur=0}
+function forma(c,...p){g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()}
+function dibujar(ms){
+const t=inicio===null?0:(ms-inicio)/1000,on=Math.floor(Math.max(0,t-.3)/5*luces.length);
+g.clearRect(0,0,720,920);
+[[450,710,285],[310,580,240],[180,430,185],[70,280,130]].forEach(([a,z,w],i)=>forma(['#1d8448','#197840','#146c3a','#0f6034'][i],360,a,360-w,z,360+w,z));
+forma('#69442a',330,710,390,710,390,755,330,755);
+forma('#465aaa',245,775,197,890,293,890);forma('#8c5032',475,775,427,890,523,890);
+circ(245,765,25,'#e8be96');circ(475,765,25,'#e8be96');
+forma('#d6aa46',300,840,420,840,395,880,325,880);forma('#5c3a20',325,880,395,880,420,905,300,905);
+g.fillStyle='#fff';g.beginPath();g.ellipse(362,835,45,17,0,0,7);g.fill();circ(327,829,17,'#e8be96');
+luces.forEach(([x,y,c],i)=>i<on?circ(x,y,9,c,22+8*Math.sin(t*5+i)):circ(x,y,7,'#3c4641'));
+g.fillStyle=t>5.5?'#ffe13c':'#665e48';g.shadowColor='#ffc83c';g.shadowBlur=t>5.5?60:0;g.beginPath();
+for(let i=0;i<10;i++){const r=i%2?24:56,a=i*Math.PI/5;g.lineTo(360+r*Math.sin(a),70-r*Math.cos(a))}
+g.fill();g.shadowBlur=0;
+nieve.forEach(([x,y,r])=>circ(x,(y+ms/40*r/2)%920,r,'#ffffffaa'));
+[6,7,8].forEach((s,i)=>ps[i].classList.toggle('ver',t>s));
+requestAnimationFrame(dibujar)}
+function musica(){
+try{audio&&audio.close();audio=new(window.AudioContext||window.webkitAudioContext)();
+const N={C:261.6,D:293.7,E:329.6,F:349.2,G:392,A:440,B:493.9,c:523.3,d:587.3};
+let t=audio.currentTime+.1;
+'G1.5 A.5 G1 E3 G1.5 A.5 G1 E3 d2 d1 B3 c2 c1 G3 A2 A1 c1.5 B.5 A1 G1.5 A.5 G1 E3'.split(' ').forEach(n=>{
+const d=parseFloat(n.slice(1))*.46,o=audio.createOscillator(),v=audio.createGain();
+o.frequency.value=N[n[0]];v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.3,t+.03);v.gain.exponentialRampToValueAtTime(.01,t+d);
+o.connect(v).connect(audio.destination);o.start(t);o.stop(t+d);t+=d})}catch(e){}}
+b.onclick=()=>{inicio=performance.now();musica();b.textContent='✨ Ver de nuevo'};
+requestAnimationFrame(dibujar);
+</script>
+</body>
+</html>
